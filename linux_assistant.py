@@ -3,6 +3,7 @@
 import argparse
 import subprocess
 from typing import Dict, List
+from health_report import main as run_interpreted_health_report
 
 
 # Güvenlik için çalıştırılabilecek komutlar önceden tanımlanıyor.
@@ -92,7 +93,7 @@ def main() -> int:
     arguments = parser.parse_args()
 
     if arguments.action == "health":
-        return run_health_check()
+        return run_interpreted_health_report()
 
     return execute_action(arguments.action)
 
