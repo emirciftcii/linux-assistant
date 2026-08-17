@@ -4,6 +4,7 @@ import argparse
 import subprocess
 from typing import Dict, List
 from health_report import main as run_interpreted_health_report
+from intent_router import route_intent
 
 
 # Güvenlik için çalıştırılabilecek komutlar önceden tanımlanıyor.
@@ -81,16 +82,50 @@ def create_parser() -> argparse.ArgumentParser:
 
     parser.add_argument(
         "action",
-        choices=["disk", "memory", "uptime", "services", "health"],
+        choices=[
+            "disk",
+            "memory",
+            "uptime",
+            "services",
+            "health",
+            "ask",
+        ],
         help="Çalıştırılacak sistem kontrolü",
+    )
+
+    parser.add_argument(
+        "query",
+        nargs="?",
+        help="Doğal dilde yazılmış sistem yönetimi isteği",
     )
 
     return parser
 
-
 def main() -> int:
     parser = create_parser()
     arguments = parser.parse_args()
+
+    if arguments.action == "ask":
+        if not arguments.query:
+            print("Hata: ask komutuyla birlikte bir soru yazmalısınız.")
+            return 2
+
+        detected_action = route_intent(arguments.query)
+
+        if detected_action is None:
+            print("İstek anlaşılamadı.")
+            print(
+                "Disk, bellek, servis, çalışma süresi "
+                "veya genel sağlık durumunu sorabilirsiniz."
+            )
+            return 2
+
+        print(f"Algılanan eylem: {detected_action}")
+
+        if detected_action == "health":
+            return run_interpreted_health_report()
+
+        return execute_action(detected_action)
 
     if arguments.action == "health":
         return run_interpreted_health_report()
