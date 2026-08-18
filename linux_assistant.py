@@ -5,6 +5,7 @@ import subprocess
 from typing import Dict, List
 from health_report import main as run_interpreted_health_report
 from intent_router import route_intent
+from qwen_provider import QwenProvider, QwenProviderError
 
 
 # Güvenlik için çalıştırılabilecek komutlar önceden tanımlanıyor.
@@ -104,13 +105,24 @@ def create_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = create_parser()
     arguments = parser.parse_args()
-
+    
     if arguments.action == "ask":
         if not arguments.query:
             print("Hata: ask komutuyla birlikte bir soru yazmalısınız.")
             return 2
 
-        detected_action = route_intent(arguments.query)
+        provider_name = "Qwen"
+
+        try:
+            detected_action = QwenProvider().detect_action(
+                arguments.query
+            )
+        except QwenProviderError as error:
+            print(f"Qwen kullanılamadı: {error}")
+            print("Kural tabanlı yönlendiriciye geçiliyor.")
+
+            provider_name = "Kural tabanlı"
+            detected_action = route_intent(arguments.query)
 
         if detected_action is None:
             print("İstek anlaşılamadı.")
@@ -120,17 +132,13 @@ def main() -> int:
             )
             return 2
 
+        print(f"Sağlayıcı: {provider_name}")
         print(f"Algılanan eylem: {detected_action}")
 
         if detected_action == "health":
             return run_interpreted_health_report()
 
         return execute_action(detected_action)
-
-    if arguments.action == "health":
-        return run_interpreted_health_report()
-
-    return execute_action(arguments.action)
 
 
 if __name__ == "__main__":
