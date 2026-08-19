@@ -1,11 +1,13 @@
-#!/usr/bin/env python3
-
 import json
 import os
+import socket
 from typing import Optional
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+
+DEFAULT_API_URL = "http://127.0.0.1:11434/api/chat"
+DEFAULT_MODEL = "qwen2.5:1.5b-instruct"
 
 VALID_CLASSIFICATIONS = (
     "disk",
@@ -25,31 +27,48 @@ ALLOWED_ACTIONS = {
 }
 
 
-class QwenProviderError(Exception):
-    """Qwen API çağrısı veya yanıtı geçersiz olduğunda oluşur."""
+class QwenProviderError(RuntimeError):
+    """Qwen sağlayıcısıyla iletişim kurulamadığında oluşan hata."""
 
 
 class QwenProvider:
-    """Ollama üzerinden Qwen kullanarak niyet sınıflandırır."""
+    """Yerel Ollama API'sindeki Qwen modelini kullanan niyet sağlayıcısı."""
+
+    name = "Qwen"
 
     def __init__(
         self,
         api_url: Optional[str] = None,
         model: Optional[str] = None,
-        timeout: int = 30,
+        timeout: Optional[float] = None,
     ) -> None:
-        self.api_url = api_url or os.environ.get(
+        self.api_url = api_url or os.getenv(
             "OLLAMA_API_URL",
-            "http://127.0.0.1:11434/api/chat",
+            DEFAULT_API_URL,
         )
-        self.model = model or os.environ.get(
+
+        self.model = model or os.getenv(
             "OLLAMA_MODEL",
-            "qwen2.5:1.5b-instruct",
+            DEFAULT_MODEL,
         )
-        self.timeout = timeout
+
+        if timeout is None:
+            timeout_text = os.getenv("OLLAMA_TIMEOUT", "30")
+
+            try:
+                self.timeout = float(timeout_text)
+            except ValueError as error:
+                raise QwenProviderError(
+                    "OLLAMA_TIMEOUT sayısal bir değer olmalıdır."
+                ) from error
+        else:
+            self.timeout = float(timeout)
 
     def detect_action(self, message: str) -> Optional[str]:
-        """Mesajı güvenli bir eylem adına dönüştürür."""
+        """Kullanıcının isteğini izin verilen bir eyleme dönüştürür."""
+
+        if not message or not message.strip():
+            return None
 
         payload = {
             "model": self.model,
@@ -57,18 +76,35 @@ class QwenProvider:
                 {
                     "role": "system",
                     "content": (
-                        "Sen yalnızca Linux sistem izleme isteklerini "
-                        "sınıflandıran bir güvenlik bileşenisin. "
-                        "İstek açıkça disk veya depolamayla ilgiliyse disk; "
-                        "RAM veya bellekle ilgiliyse memory; "
-                        "çalışma süresiyle ilgiliyse uptime; "
-                        "systemd servisleriyle ilgiliyse services; "
-                        "genel sistem sağlığıyla ilgiliyse health seç. "
-                        "Bunların dışındaki HER istek unknown olmalıdır. "
-                        "Yemek, hava durumu, sohbet, kod yazma, dosya silme "
+                        "Sen yalnızca bir niyet sınıflandırıcısısın. "
+                        "Kullanıcının isteğini şu eylemlerden biriyle "
+                        "sınıflandır: disk, memory, uptime, services, "
+                        "health veya unknown. "
+                        "Disk ve depolama istekleri disk olmalıdır. "
+                        "RAM, bellek ve hafıza istekleri memory olmalıdır. "
+                        "Çalışma süresi ve yeniden başlatılma zamanı "
+                        "uptime olmalıdır. "
+                        "Systemd durumunu görüntüleme, başarısız veya çöken"
+                        "servisleri listeleme istekleri services olmalıdır."
+                        "servisleri listeleme istekleri services olmalıdır."
+                        "Sistemin genel durumu ve genel sağlık kontrolü "
+                        "health olmalıdır. "
+                        "Bu konuların dışındaki yemek, hava durumu "
                         "ve genel bilgi istekleri unknown olmalıdır. "
+                        "RAM, bellek veya hafızanın yeterli olup olmadığını soran "
+                        "istekler her zaman memory olmalıdır. "
+                        "Sunucuda genel bir sorun veya problem olup olmadığını "
+                        "soran istekler health olmalıdır. "
+                        "services yalnızca servis durumunu görüntüleme ve "
+                        "başarısız servisleri listeleme istekleri içindir. "
+                        "Servis başlatma, durdurma, yeniden başlatma, etkinleştirme "
+                        "veya devre dışı bırakma istekleri unknown olmalıdır. "
+                        "Silme, kurma veya sistem durumunu değiştiren diğer tüm "
+                        "istekler de unknown olmalıdır. "
                         "Kelime benzerliğine dayanarak eylem uydurma. "
-                        "Sistem verisi, açıklama veya Linux komutu üretme."
+                        "Sistem verisi, açıklama veya Linux komutu üretme. "
+                        "Yalnızca JSON nesnesi döndür. "
+                        "Örnek: {\"action\":\"disk\"}"
                     ),
                 },
                 {
@@ -105,29 +141,26 @@ class QwenProvider:
                 },
                 {
                     "role": "user",
-                    "content": message,
+                    "content": message.strip(),
                 },
-            ],           "format": {
-                "type": "object",
-                "properties": {
-                    "action": {
-                        "type": "string",
-                        "enum": list(VALID_CLASSIFICATIONS),
-                    }
-                },
-                "required": ["action"],
-                "additionalProperties": False,
-            },
+            ],
+            "format": "json",
             "options": {
                 "temperature": 0,
+                "num_predict": 20,
             },
             "stream": False,
         }
 
         request = Request(
             self.api_url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            data=json.dumps(
+                payload,
+                ensure_ascii=False,
+            ).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+            },
             method="POST",
         )
 
@@ -136,30 +169,41 @@ class QwenProvider:
                 request,
                 timeout=self.timeout,
             ) as response:
-                outer_response = json.load(response)
+                response_text = response.read().decode("utf-8")
 
-            content = outer_response["message"]["content"]
-            classification = json.loads(content)
-            action = classification["action"]
+        except (HTTPError, URLError, socket.timeout) as error:
+            raise QwenProviderError(
+                f"Qwen sağlayıcısına erişilemedi: {error}"
+            ) from error
+
+        try:
+            response_data = json.loads(response_text)
+            model_content = response_data["message"]["content"]
+            classification = json.loads(model_content)
+            action = classification.get("action")
 
         except (
-            URLError,
-            TimeoutError,
             json.JSONDecodeError,
-            UnicodeDecodeError,
             KeyError,
             TypeError,
+            AttributeError,
         ) as error:
             raise QwenProviderError(
-                f"Qwen yanıtı alınamadı veya ayrıştırılamadı: {error}"
+                "Qwen sağlayıcısı geçerli bir sınıflandırma döndürmedi."
             ) from error
+
+        if not isinstance(action, str):
+            return None
+
+        action = action.strip().lower()
 
         if action == "unknown":
             return None
 
+        if action not in VALID_CLASSIFICATIONS:
+            return None
+
         if action not in ALLOWED_ACTIONS:
-            raise QwenProviderError(
-                f"Model izin verilmeyen bir eylem döndürdü: {action}"
-            )
+            return None
 
         return action

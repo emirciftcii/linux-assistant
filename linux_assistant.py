@@ -6,6 +6,7 @@ from typing import Dict, List
 from health_report import main as run_interpreted_health_report
 from intent_router import route_intent
 from qwen_provider import QwenProvider, QwenProviderError
+from safety_guard import is_mutating_request
 
 
 # Güvenlik için çalıştırılabilecek komutlar önceden tanımlanıyor.
@@ -109,6 +110,13 @@ def main() -> int:
     if arguments.action == "ask":
         if not arguments.query:
             print("Hata: ask komutuyla birlikte bir soru yazmalısınız.")
+            return 2
+
+        if is_mutating_request(arguments.query):
+            print(
+                "Güvenlik reddi: Sistem durumunu değiştiren "
+                "istekler desteklenmiyor."
+            )
             return 2
 
         provider_name = "Qwen"
