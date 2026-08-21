@@ -106,7 +106,92 @@ def print_bash_users(passwd_output: str) -> None:
             f"{username:<20} "
             f"{uid:<8} "
             f"{home_directory}"
+            )
+
+def print_service_statuses(service_output: str) -> None:
+    """Systemd servislerini durumlarıyla tablo olarak yazdırır."""
+
+    services = []
+
+    for line in service_output.splitlines():
+        normalized_line = line.strip()
+
+        if not normalized_line:
+            continue
+
+        if normalized_line.startswith("●"):
+            normalized_line = normalized_line[1:].strip()
+
+        fields = normalized_line.split(None, 4)
+
+        if len(fields) < 4:
+            continue
+
+        unit = fields[0]
+        active_state = fields[2]
+        sub_state = fields[3]
+        description = fields[4] if len(fields) == 5 else ""
+
+        if active_state == "failed" or sub_state == "failed":
+            display_state = "HATALI"
+        elif active_state == "active":
+            display_state = "ÇALIŞIYOR"
+        elif active_state == "inactive":
+            display_state = "ÇALIŞMIYOR"
+        else:
+            display_state = active_state.upper()
+
+        services.append(
+            (
+                unit,
+                display_state,
+                sub_state,
+                description,
+            )
         )
+
+    if not services:
+        print("Listelenecek systemd servisi bulunamadı.")
+        return
+
+    print(
+        f"{'SERVİS':<42} "
+        f"{'DURUM':<14} "
+        f"{'ALT DURUM':<12} "
+        f"{'AÇIKLAMA'}"
+    )
+    print("-" * 100)
+
+    active_count = 0
+    inactive_count = 0
+    failed_count = 0
+    other_count = 0
+
+    for unit, display_state, sub_state, description in services:
+        if display_state == "ÇALIŞIYOR":
+            active_count += 1
+        elif display_state == "ÇALIŞMIYOR":
+            inactive_count += 1
+        elif display_state == "HATALI":
+            failed_count += 1
+        else:
+            other_count += 1
+
+        print(
+            f"{unit:<42} "
+            f"{display_state:<14} "
+            f"{sub_state:<12} "
+            f"{description}"
+        )
+
+    print("-" * 100)
+    print(
+        f"Toplam: {len(services)} | "
+        f"Çalışan: {active_count} | "
+        f"Çalışmayan: {inactive_count} | "
+        f"Hatalı: {failed_count} | "
+        f"Diğer: {other_count}"
+    )
 
 
 def show_disk() -> int:
@@ -147,20 +232,22 @@ def show_uptime() -> int:
         ],
     )
 
-
 def show_services() -> int:
-    """Başarısız systemd servislerini gösterir."""
+    """Yüklenmiş systemd servislerini durumlarıyla gösterir."""
 
     return execute_command(
-        title="SERVICES KONTROLÜ",
+        title="SERVİS DURUMLARI",
         command=[
             "systemctl",
-            "--failed",
+            "list-units",
+            "--type=service",
+            "--all",
             "--no-legend",
             "--no-pager",
+            "--plain",
         ],
+        output_formatter=print_service_statuses,
     )
-
 
 def show_users() -> int:
     """Giriş kabuğu /bin/bash olan kullanıcıları gösterir."""
