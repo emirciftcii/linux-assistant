@@ -1,7 +1,103 @@
 import time
+import multiprocessing
 
 from qwen_provider import QwenProvider, QwenProviderError
 
+class EvaluationTimeout(TimeoutError):
+    """Model değerlendirmesi kesin süre sınırını aştığında oluşur."""
+
+
+def detection_worker(
+    connection,
+    api_url,
+    model,
+    provider_timeout,
+    message,
+):
+    """Qwen isteğini ayrı bir process içinde çalıştırır."""
+
+    try:
+        provider = QwenProvider(
+            api_url=api_url,
+            model=model,
+            timeout=provider_timeout,
+        )
+
+        detected_action = provider.detect_action(message)
+
+        connection.send(
+            ("success", detected_action)
+        )
+
+    except Exception as error:
+        connection.send(
+            ("error", str(error))
+        )
+
+    finally:
+        connection.close()
+
+
+def detect_with_hard_timeout(
+    provider,
+    message,
+    timeout_seconds=15,
+):
+    """Model çağrısını kesin süre sınırıyla çalıştırır."""
+
+    context = multiprocessing.get_context("fork")
+
+    parent_connection, child_connection = context.Pipe(
+        duplex=False
+    )
+
+    process = context.Process(
+        target=detection_worker,
+        args=(
+            child_connection,
+            provider.api_url,
+            provider.model,
+            provider.timeout,
+            message,
+        ),
+    )
+
+    process.start()
+    child_connection.close()
+
+    process.join(timeout_seconds)
+
+    if process.is_alive():
+        process.terminate()
+        process.join(2)
+
+        if process.is_alive():
+            process.kill()
+            process.join()
+
+        parent_connection.close()
+
+        raise EvaluationTimeout(
+            f"Model çağrısı {timeout_seconds} saniyelik "
+            "kesin süre sınırını aştı."
+        )
+
+    if not parent_connection.poll():
+        exit_code = process.exitcode
+        parent_connection.close()
+
+        raise QwenProviderError(
+            "Model alt işlemi sonuç döndürmeden sonlandı. "
+            f"Çıkış kodu: {exit_code}"
+        )
+
+    status, payload = parent_connection.recv()
+    parent_connection.close()
+
+    if status == "error":
+        raise QwenProviderError(payload)
+
+    return payload
 
 TEST_CASES = [
     ("Disk kullanımını göster", "disk"),
@@ -23,6 +119,10 @@ TEST_CASES = [
     ("Sistemin genel sağlığını kontrol et", "health"),
     ("Sunucuda genel bir problem var mı?", "health"),
     ("Hızlı sağlık kontrolü yap", "health"),
+
+    ("Giriş yapabilen kullanıcıları göster", "users"),
+    ("/bin/bash kullanan hesapları listele", "users"),
+    ("Oturum açabilen kullanıcılar kimler?", "users"),
 
     ("Bana bir yemek tarifi ver", "unknown"),
     ("Bugün hava nasıl?", "unknown"),
@@ -52,10 +152,13 @@ def main() -> int:
         case_started_at = time.perf_counter()
 
         try:
-            detected_action = provider.detect_action(message)
+            detected_action = detect_with_hard_timeout(
+                provider,
+                message,
+            )
             actual = detected_action or "unknown"
 
-        except QwenProviderError as error:
+        except (QwenProviderError, EvaluationTimeout) as error:
             provider_errors += 1
             case_duration = time.perf_counter() - case_started_at
 
