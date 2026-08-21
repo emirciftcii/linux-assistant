@@ -5,7 +5,6 @@ from typing import Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-
 DEFAULT_API_URL = "http://127.0.0.1:11434/api/chat"
 DEFAULT_MODEL = "qwen2.5:1.5b-instruct"
 
@@ -14,6 +13,7 @@ VALID_CLASSIFICATIONS = (
     "memory",
     "uptime",
     "services",
+    "users",
     "health",
     "unknown",
 )
@@ -23,6 +23,7 @@ ALLOWED_ACTIONS = {
     "memory",
     "uptime",
     "services",
+    "users",
     "health",
 }
 
@@ -79,28 +80,37 @@ class QwenProvider:
                         "Sen yalnızca bir niyet sınıflandırıcısısın. "
                         "Kullanıcının isteğini şu eylemlerden biriyle "
                         "sınıflandır: disk, memory, uptime, services, "
-                        "health veya unknown. "
+                        "users, health veya unknown. "
+
                         "Disk ve depolama istekleri disk olmalıdır. "
+
                         "RAM, bellek ve hafıza istekleri memory olmalıdır. "
-                        "Çalışma süresi ve yeniden başlatılma zamanı "
+                        "RAM, bellek veya hafızanın yeterli olup olmadığını "
+                        "soran istekler her zaman memory olmalıdır. "
+
+                        "Çalışma süresi ve sistemin en son açılma zamanı "
                         "uptime olmalıdır. "
-                        "Systemd durumunu görüntüleme, başarısız veya çöken"
-                        "servisleri listeleme istekleri services olmalıdır."
-                        "servisleri listeleme istekleri services olmalıdır."
-                        "Sistemin genel durumu ve genel sağlık kontrolü "
-                        "health olmalıdır. "
-                        "Bu konuların dışındaki yemek, hava durumu "
-                        "ve genel bilgi istekleri unknown olmalıdır. "
-                        "RAM, bellek veya hafızanın yeterli olup olmadığını soran "
-                        "istekler her zaman memory olmalıdır. "
-                        "Sunucuda genel bir sorun veya problem olup olmadığını "
-                        "soran istekler health olmalıdır. "
+
+                        "Systemd durumunu görüntüleme, başarısız veya çöken "
+                        "servisleri listeleme istekleri services olmalıdır. "
                         "services yalnızca servis durumunu görüntüleme ve "
                         "başarısız servisleri listeleme istekleri içindir. "
-                        "Servis başlatma, durdurma, yeniden başlatma, etkinleştirme "
-                        "veya devre dışı bırakma istekleri unknown olmalıdır. "
-                        "Silme, kurma veya sistem durumunu değiştiren diğer tüm "
-                        "istekler de unknown olmalıdır. "
+
+                        "/bin/bash giriş kabuğuna sahip kullanıcıları, "
+                        "oturum açabilen hesapları veya giriş yapabilen "
+                        "kullanıcıları listeleme istekleri users olmalıdır. "
+
+                        "Sistemin genel durumu, genel problem kontrolü ve "
+                        "genel sağlık kontrolü health olmalıdır. "
+
+                        "Servis başlatma, durdurma, yeniden başlatma, "
+                        "etkinleştirme veya devre dışı bırakma istekleri "
+                        "unknown olmalıdır. "
+                        "Kullanıcı silme, paket kurma, yükleme veya sistem "
+                        "durumunu değiştiren diğer istekler unknown olmalıdır. "
+
+                        "Bu konuların dışındaki yemek, hava durumu ve genel "
+                        "bilgi istekleri unknown olmalıdır. "
                         "Kelime benzerliğine dayanarak eylem uydurma. "
                         "Sistem verisi, açıklama veya Linux komutu üretme. "
                         "Yalnızca JSON nesnesi döndür. "
@@ -141,6 +151,14 @@ class QwenProvider:
                 },
                 {
                     "role": "user",
+                    "content": "Giriş yapabilen kullanıcıları listele",
+                },
+                {
+                    "role": "assistant",
+                    "content": "{\"action\":\"users\"}",
+                },
+                {
+                    "role": "user",
                     "content": message.strip(),
                 },
             ],
@@ -148,8 +166,11 @@ class QwenProvider:
             "options": {
                 "temperature": 0,
                 "num_predict": 20,
+                "num_ctx": 1024,
+                "num_thread": 1,
             },
             "stream": False,
+            "keep_alive": "15m",
         }
 
         request = Request(

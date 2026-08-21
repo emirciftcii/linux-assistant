@@ -6,6 +6,16 @@ from typing import Dict, List, Optional
 
 
 INTENT_KEYWORDS: Dict[str, List[str]] = {
+    "users": [
+        "giriş yapabilen kullanıcı",
+        "giris yapabilen kullanici",
+        "oturum açabilen",
+        "oturum acabilen",
+        "/bin/bash",
+        "login shell",
+        "giriş yetkisi olan",
+        "giris yetkisi olan",
+    ],
     "health": [
         "sağlık",
         "sağlıklı",
