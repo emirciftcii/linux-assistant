@@ -3,15 +3,19 @@ import unittest
 
 from contextlib import redirect_stdout
 
+from action_handlers import (
+    ACTION_HANDLERS,
+    print_bash_users,
+    show_users,
+)
 from intent_router import route_intent
-from linux_assistant import ALLOWED_ACTIONS, print_bash_users
 
 
 class UsersActionTests(unittest.TestCase):
-    def test_users_command_is_allowlisted(self):
-        self.assertEqual(
-            ALLOWED_ACTIONS["users"],
-            ["getent", "passwd"],
+    def test_users_handler_is_registered(self):
+        self.assertIs(
+            ACTION_HANDLERS["users"],
+            show_users,
         )
 
     def test_users_intent_is_detected(self):
@@ -51,7 +55,8 @@ class UsersActionTests(unittest.TestCase):
 
     def test_no_bash_users_message(self):
         passwd_output = (
-            "nginx:x:995:992:Nginx:/var/lib/nginx:/sbin/nologin\n"
+            "nginx:x:995:992:Nginx:"
+            "/var/lib/nginx:/sbin/nologin\n"
         )
 
         output_buffer = io.StringIO()
@@ -60,7 +65,8 @@ class UsersActionTests(unittest.TestCase):
             print_bash_users(passwd_output)
 
         self.assertIn(
-            "/bin/bash giriş kabuğuna sahip kullanıcı bulunamadı.",
+            "/bin/bash giriş kabuğuna sahip "
+            "kullanıcı bulunamadı.",
             output_buffer.getvalue(),
         )
 
