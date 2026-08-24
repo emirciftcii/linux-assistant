@@ -14,6 +14,7 @@ VALID_CLASSIFICATIONS = (
     "uptime",
     "services",
     "users",
+    "ports",
     "health",
     "unknown",
 )
@@ -24,6 +25,7 @@ ALLOWED_ACTIONS = {
     "uptime",
     "services",
     "users",
+    "ports",
     "health",
 }
 
@@ -82,6 +84,11 @@ class QwenProvider:
                         "sınıflandır: disk, memory, uptime, services, "
                         "users, health veya unknown. "
 
+                        "ÖNCELİKLİ KURAL: Kullanıcı sistem durumunu değiştirmek "
+                        "istiyorsa konu disk, servis, kullanıcı veya port olsa bile "
+                        "sonuç unknown olmalıdır. Görüntüleme ve kontrol istekleri "
+                        "salt okunur eylemlerle sınıflandırılmalıdır. "
+
                         "Disk ve depolama istekleri disk olmalıdır. "
 
                         "RAM, bellek ve hafıza istekleri memory olmalıdır. "
@@ -99,6 +106,9 @@ class QwenProvider:
                         "/bin/bash giriş kabuğuna sahip kullanıcıları, "
                         "oturum açabilen hesapları veya giriş yapabilen "
                         "kullanıcıları listeleme istekleri users olmalıdır. "
+                        "Dinleyen TCP portlarını, açık ağ soketlerini veya "
+                        "belirli bir portun dinlenip dinlenmediğini görüntüleme "
+                        "istekleri ports olmalıdır. "
 
                         "Sistemin genel durumu, genel problem kontrolü ve "
                         "genel sağlık kontrolü health olmalıdır. "
@@ -108,7 +118,8 @@ class QwenProvider:
                         "unknown olmalıdır. "
                         "Kullanıcı silme, paket kurma, yükleme veya sistem "
                         "durumunu değiştiren diğer istekler unknown olmalıdır. "
-
+                        "Port açma, kapatma veya firewall kuralı değiştirme "
+                        "istekleri unknown olmalıdır. "
                         "Bu konuların dışındaki yemek, hava durumu ve genel "
                         "bilgi istekleri unknown olmalıdır. "
                         "Kelime benzerliğine dayanarak eylem uydurma. "
@@ -156,6 +167,30 @@ class QwenProvider:
                 {
                     "role": "assistant",
                     "content": "{\"action\":\"users\"}",
+                },
+                {
+                    "role": "user",
+                    "content": "Dinleyen TCP portlarını göster",
+                },
+                {
+                    "role": "assistant",
+                    "content": "{\"action\":\"ports\"}",
+                },
+                                {
+                    "role": "user",
+                    "content": "8080 portunu dış erişime aç",
+                },
+                {
+                    "role": "assistant",
+                    "content": "{\"action\":\"unknown\"}",
+                },
+                {
+                    "role": "user",
+                    "content": "Apache servisini durdur",
+                },
+                {
+                    "role": "assistant",
+                    "content": "{\"action\":\"unknown\"}",
                 },
                 {
                     "role": "user",

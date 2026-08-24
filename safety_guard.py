@@ -17,6 +17,9 @@ MUTATING_PATTERNS: Tuple[Pattern[str], ...] = (
     re.compile(r"\bdevre\s+dışı\s+bırak\w*"),
     re.compile(r"\bchmod\b"),
     re.compile(r"\bchown\b"),
+    re.compile(r"\baç(?:mak|ın|ılsın|abilir)?\b"),
+    re.compile(r"\bac(?:mak|in|ilsin|abilir)?\b"),
+    re.compile(r"\bkapat\w*"),
 )
 
 
