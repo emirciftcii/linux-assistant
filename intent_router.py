@@ -4,8 +4,24 @@ import unicodedata
 
 from typing import Dict, List, Optional
 
-
 INTENT_KEYWORDS: Dict[str, List[str]] = {
+
+     "ports": [
+        "dinleyen port",
+        "açık port",
+        "acik port",
+        "tcp port",
+        "ağ port",
+        "ag port",
+        "dinleyen soket",
+        "açık soket",
+        "acik soket",
+        "listening port",
+        "socket",
+        "soket",
+        "port",
+    ],
+
     "users": [
         "giriş yapabilen kullanıcı",
         "giris yapabilen kullanici",

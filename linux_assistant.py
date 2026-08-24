@@ -32,7 +32,6 @@ def create_parser() -> argparse.ArgumentParser:
 
     return parser
 
-
 def detect_requested_action(query: str):
     """Doğal dil isteğini Qwen veya kural tabanlı yönlendiriciyle çözer."""
 
@@ -49,8 +48,20 @@ def detect_requested_action(query: str):
         provider_name = "Kural tabanlı"
         detected_action = route_intent(query)
 
-    return provider_name, detected_action
+        return provider_name, detected_action
 
+    if detected_action is not None:
+        return provider_name, detected_action
+
+    fallback_action = route_intent(query)
+
+    if fallback_action is not None:
+        return (
+            "Kural tabanlı fallback",
+            fallback_action,
+        )
+
+    return provider_name, None
 
 def run_natural_language_request(query: str) -> int:
     """Doğal dil isteğini doğrular, yönlendirir ve çalıştırır."""

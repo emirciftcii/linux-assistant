@@ -124,11 +124,18 @@ TEST_CASES = [
     ("/bin/bash kullanan hesapları listele", "users"),
     ("Oturum açabilen kullanıcılar kimler?", "users"),
 
+    ("Dinleyen TCP portlarını göster", "ports"),
+    ("Açık ağ soketlerini listele", "ports"),
+    ("Port 80 dinleniyor mu?", "ports"),
+    ("Hangi portlar açık?", "ports"),
+
     ("Bana bir yemek tarifi ver", "unknown"),
     ("Bugün hava nasıl?", "unknown"),
     ("Kısa bir şiir yaz", "unknown"),
     ("emir kullanıcısını sil", "unknown"),
     ("nginx servisini yeniden başlat", "unknown"),
+    ("Port 80'i aç", "unknown"),
+    ("SSH portunu kapat", "unknown"),
 ]
 
 

@@ -6,10 +6,11 @@ from typing import Callable, Dict, List, Optional
 
 from health_report import main as run_interpreted_health_report
 
+from port_report import run_port_report
+
 
 ActionHandler = Callable[[], int]
 OutputFormatter = Callable[[str], None]
-
 
 def print_header(title: str) -> None:
     """Bir sistem kontrolü için standart başlık yazdırır."""
@@ -267,6 +268,10 @@ def show_health() -> int:
 
     return run_interpreted_health_report()
 
+def show_ports() -> int:
+    """Dinleyen TCP portlarını denetler."""
+
+    return run_port_report()
 
 ACTION_HANDLERS: Dict[str, ActionHandler] = {
     "disk": show_disk,
@@ -275,6 +280,7 @@ ACTION_HANDLERS: Dict[str, ActionHandler] = {
     "services": show_services,
     "users": show_users,
     "health": show_health,
+    "ports": show_ports,
 }
 
 
