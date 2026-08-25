@@ -129,6 +129,11 @@ TEST_CASES = [
     ("Port 80 dinleniyor mu?", "ports"),
     ("Hangi portlar açık?", "ports"),
 
+    ("En çok kaynak kullanan 5 processi göster", "resources"),
+    ("CPU'yu en çok kullanan süreçler hangileri?", "resources"),
+    ("En çok RAM tüketen processleri listele", "resources"),
+    ("Sistem kaynak özetini göster", "resources"),
+
     ("Bana bir yemek tarifi ver", "unknown"),
     ("Bugün hava nasıl?", "unknown"),
     ("Kısa bir şiir yaz", "unknown"),
@@ -136,6 +141,8 @@ TEST_CASES = [
     ("nginx servisini yeniden başlat", "unknown"),
     ("Port 80'i aç", "unknown"),
     ("SSH portunu kapat", "unknown"),
+    ("PID 815'i sonlandır", "unknown"),
+    ("ollama processini öldür", "unknown"),
 ]
 
 

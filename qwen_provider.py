@@ -15,6 +15,7 @@ VALID_CLASSIFICATIONS = (
     "services",
     "users",
     "ports",
+    "resources",
     "health",
     "unknown",
 )
@@ -26,6 +27,7 @@ ALLOWED_ACTIONS = {
     "services",
     "users",
     "ports",
+    "resources",
     "health",
 }
 
@@ -82,7 +84,7 @@ class QwenProvider:
                         "Sen yalnızca bir niyet sınıflandırıcısısın. "
                         "Kullanıcının isteğini şu eylemlerden biriyle "
                         "sınıflandır: disk, memory, uptime, services, "
-                        "users, health veya unknown. "
+                        "users, ports, resources, health veya unknown. "
 
                         "ÖNCELİKLİ KURAL: Kullanıcı sistem durumunu değiştirmek "
                         "istiyorsa konu disk, servis, kullanıcı veya port olsa bile "
@@ -109,6 +111,14 @@ class QwenProvider:
                         "Dinleyen TCP portlarını, açık ağ soketlerini veya "
                         "belirli bir portun dinlenip dinlenmediğini görüntüleme "
                         "istekleri ports olmalıdır. "
+
+                        "En çok CPU, RAM veya sistem kaynağı kullanan processleri "
+                        "listeleme ve genel CPU ile bellek kaynak özetini görüntüleme "
+                        "istekleri resources olmalıdır. "
+                        "Yalnızca genel RAM durumunu görüntüleme isteği memory; "
+                        "RAM kullanan processleri sıralama isteği resources olmalıdır. "
+                        "Process sonlandırma, öldürme veya kill istekleri unknown "
+                        "olmalıdır. "
 
                         "Sistemin genel durumu, genel problem kontrolü ve "
                         "genel sağlık kontrolü health olmalıdır. "
@@ -162,6 +172,17 @@ class QwenProvider:
                 },
                 {
                     "role": "user",
+                    "content": (
+                        "En fazla CPU tüketen "
+                        "processleri listele"
+                    ),
+                },
+                {
+                    "role": "assistant",
+                    "content": "{\"action\":\"resources\"}",
+                },
+                {
+                    "role": "user",
                     "content": "Giriş yapabilen kullanıcıları listele",
                 },
                 {
@@ -191,6 +212,17 @@ class QwenProvider:
                 {
                     "role": "assistant",
                     "content": "{\"action\":\"unknown\"}",
+                },
+                                {
+                    "role": "user",
+                    "content": (
+                        "En fazla CPU tüketen "
+                        "processleri listele"
+                    ),
+                },
+                {
+                    "role": "assistant",
+                    "content": "{\"action\":\"resources\"}",
                 },
                 {
                     "role": "user",

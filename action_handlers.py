@@ -8,6 +8,7 @@ from health_report import main as run_interpreted_health_report
 
 from port_report import run_port_report
 
+from resource_report import run_resource_report
 
 ActionHandler = Callable[[], int]
 OutputFormatter = Callable[[str], None]
@@ -66,6 +67,10 @@ def execute_command(
 
     return 0
 
+def show_resources() -> int:
+    """Sistem kaynak kullanımını ve yoğun processleri gösterir."""
+
+    return run_resource_report()
 
 def print_bash_users(passwd_output: str) -> None:
     """Giriş kabuğu /bin/bash olan kullanıcıları yazdırır."""
@@ -281,6 +286,7 @@ ACTION_HANDLERS: Dict[str, ActionHandler] = {
     "users": show_users,
     "health": show_health,
     "ports": show_ports,
+    "resources": show_resources,
 }
 
 
