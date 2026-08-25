@@ -20,6 +20,11 @@ MUTATING_PATTERNS: Tuple[Pattern[str], ...] = (
     re.compile(r"\baç(?:mak|ın|ılsın|abilir)?\b"),
     re.compile(r"\bac(?:mak|in|ilsin|abilir)?\b"),
     re.compile(r"\bkapat\w*"),
+    re.compile(r"\bsonlandır\w*"),
+    re.compile(r"\bsonlandir\w*"),
+    re.compile(r"\böldür\w*"),
+    re.compile(r"\boldur\w*"),
+    re.compile(r"\bkill\b"),
 )
 
 
