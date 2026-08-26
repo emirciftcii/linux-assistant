@@ -10,6 +10,9 @@ from port_report import run_port_report
 
 from resource_report import run_resource_report
 
+from action_context import ActionContext
+from disk_report import run_disk_report
+
 ActionHandler = Callable[[], int]
 OutputFormatter = Callable[[str], None]
 
@@ -200,23 +203,16 @@ def print_service_statuses(service_output: str) -> None:
     )
 
 
-def show_disk() -> int:
-    """Disk kullanımını gösterir."""
+def show_disk(
+        context: Optional[ActionContext] = None,
+        ) -> int:
+    """Disk kullanımını eşiklerle birlikte gösterir."""
 
-    return execute_command(
-        title="DISK KONTROLÜ",
-        command=[
-            "df",
-            "-h",
-            "-x",
-            "tmpfs",
-            "-x",
-            "devtmpfs",
-        ],
-    )
+    return run_disk_report()
 
-
-def show_memory() -> int:
+def show_memory(
+        context: Optional[ActionContext] = None,
+        ) -> int:
     """Bellek kullanımını gösterir."""
 
     return execute_command(
@@ -228,7 +224,9 @@ def show_memory() -> int:
     )
 
 
-def show_uptime() -> int:
+def show_uptime(
+        context: Optional[ActionContext] = None,
+        ) -> int:
     """Sistemin çalışma süresini gösterir."""
 
     return execute_command(
@@ -238,7 +236,9 @@ def show_uptime() -> int:
         ],
     )
 
-def show_services() -> int:
+def show_services(
+        context: Optional[ActionContext] = None,
+        ) -> int:
     """Yüklenmiş systemd servislerini durumlarıyla gösterir."""
 
     return execute_command(
@@ -255,7 +255,9 @@ def show_services() -> int:
         output_formatter=print_service_statuses,
     )
 
-def show_users() -> int:
+def show_users(
+        context: Optional[ActionContext] = None,
+        ) -> int:
     """Giriş kabuğu /bin/bash olan kullanıcıları gösterir."""
 
     return execute_command(
@@ -263,20 +265,32 @@ def show_users() -> int:
         command=[
             "getent",
             "passwd",
-        ],
+       i ],
         output_formatter=print_bash_users,
     )
 
 
-def show_health() -> int:
+def show_health(
+        context: Optional[ActionContext] = None,
+        ) -> int:
     """Yorumlanmış genel sistem sağlık raporunu çalıştırır."""
 
     return run_interpreted_health_report()
 
-def show_ports() -> int:
+def show_ports(
+    context: Optional[ActionContext] = None,
+) -> int:
     """Dinleyen TCP portlarını denetler."""
 
-    return run_port_report()
+    port_filter = (
+        context.port
+        if context is not None
+        else None
+    )
+
+    return run_port_report(
+        port_filter=port_filter
+    )
 
 ACTION_HANDLERS: Dict[str, ActionHandler] = {
     "disk": show_disk,
@@ -289,8 +303,10 @@ ACTION_HANDLERS: Dict[str, ActionHandler] = {
     "resources": show_resources,
 }
 
-
-def run_action(action: str) -> int:
+def run_action(
+    action: str,
+    context: Optional[ActionContext] = None,
+) -> int:
     """İzin verilen eylemi ilgili handler üzerinden çalıştırır."""
 
     handler = ACTION_HANDLERS.get(action)
@@ -302,4 +318,6 @@ def run_action(action: str) -> int:
         )
         return 1
 
-    return handler()
+    action_context = context or ActionContext()
+
+    return handler(action_context)
