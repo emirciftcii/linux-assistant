@@ -259,7 +259,9 @@ def format_endpoint(listener: TcpListener) -> str:
     return f"{listener.address}:{listener.port}"
 
 
-def run_port_report() -> int:
+def run_port_report(
+        port_filter: Optional[int] = None,
+        ) -> int:
     """Dinleyen TCP portlarını değerlendirip raporlar."""
 
     print("\n[DİNLEYEN TCP PORTLARI]")
@@ -270,8 +272,21 @@ def run_port_report() -> int:
     except PortReportError as error:
         print(f"Hata: {error}")
         return 1
+    if port_filter is not None:
+        listeners = [
+            listener
+            for listener in listeners
+            if listener.port == port_filter
+        ]
 
-    if not listeners:
+        if not listeners:
+            print(
+                f"TCP/{port_filter} portunda dinleyen "
+                "bir socket bulunamadı."
+            )
+            return 0
+
+    elif not listeners:
         print("Dinleyen TCP portu bulunamadı.")
         return 0
 

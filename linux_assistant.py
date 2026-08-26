@@ -2,10 +2,34 @@
 
 import argparse
 
+from action_context import ActionContext
 from action_handlers import ACTION_HANDLERS, run_action
 from intent_router import route_intent
+from port_filter import (
+    PortFilterError,
+    extract_port_number,
+    validate_port_number,
+)
 from qwen_provider import QwenProvider, QwenProviderError
 from safety_guard import is_mutating_request
+
+
+def parse_port_argument(value: str) -> int:
+    """CLI port argümanını doğrular."""
+
+    try:
+        port = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            "Port numarası bir tam sayı olmalıdır."
+        ) from error
+
+    try:
+        return validate_port_number(port)
+    except PortFilterError as error:
+        raise argparse.ArgumentTypeError(
+            str(error)
+        ) from error
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -30,7 +54,17 @@ def create_parser() -> argparse.ArgumentParser:
         help="Doğal dilde yazılmış sistem yönetimi isteği",
     )
 
+    parser.add_argument(
+        "--port",
+        type=parse_port_argument,
+        help=(
+            "ports eyleminde filtrelenecek "
+            "TCP port numarası"
+        ),
+    )
+
     return parser
+
 
 def detect_requested_action(query: str):
     """Doğal dil isteğini Qwen veya kural tabanlı yönlendiriciyle çözer."""
@@ -63,6 +97,7 @@ def detect_requested_action(query: str):
 
     return provider_name, None
 
+
 def run_natural_language_request(query: str) -> int:
     """Doğal dil isteğini doğrular, yönlendirir ve çalıştırır."""
 
@@ -80,16 +115,36 @@ def run_natural_language_request(query: str) -> int:
     if detected_action is None:
         print("İstek anlaşılamadı.")
         print(
-            "Disk, bellek, servis, kullanıcı, "
-            "çalışma süresi veya genel sağlık "
-            "durumunu sorabilirsiniz."
+            "Disk, bellek, servis, kullanıcı, port, "
+            "kaynak kullanımı, çalışma süresi veya genel "
+            "sağlık durumunu sorabilirsiniz."
         )
         return 2
+
+    port_filter = None
+
+    if detected_action == "ports":
+        try:
+            port_filter = extract_port_number(query)
+        except PortFilterError as error:
+            print(f"Hata: {error}")
+            return 2
+
+    context = ActionContext(
+        query=query,
+        port=port_filter,
+    )
 
     print(f"Sağlayıcı: {provider_name}")
     print(f"Algılanan eylem: {detected_action}")
 
-    return run_action(detected_action)
+    if port_filter is not None:
+        print(f"Port filtresi: {port_filter}")
+
+    return run_action(
+        detected_action,
+        context=context,
+    )
 
 
 def main() -> int:
@@ -99,6 +154,12 @@ def main() -> int:
     arguments = parser.parse_args()
 
     if arguments.action == "ask":
+        if arguments.port is not None:
+            parser.error(
+                "--port seçeneği ask eylemiyle "
+                "birlikte kullanılmaz."
+            )
+
         if not arguments.query:
             print(
                 "Hata: ask komutuyla birlikte "
@@ -110,7 +171,29 @@ def main() -> int:
             arguments.query
         )
 
-    return run_action(arguments.action)
+    if arguments.query is not None:
+        parser.error(
+            "Doğal dil sorgusu yalnızca ask "
+            "eylemiyle kullanılabilir."
+        )
+
+    if (
+        arguments.port is not None
+        and arguments.action != "ports"
+    ):
+        parser.error(
+            "--port seçeneği yalnızca ports "
+            "eylemiyle kullanılabilir."
+        )
+
+    context = ActionContext(
+        port=arguments.port,
+    )
+
+    return run_action(
+        arguments.action,
+        context=context,
+    )
 
 
 if __name__ == "__main__":
