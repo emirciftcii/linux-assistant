@@ -182,6 +182,7 @@ def collect_top_entries(
             [
                 "du",
                 "-x",
+                "-a",
                 "-B1",
                 "--max-depth=1",
                 "--",
