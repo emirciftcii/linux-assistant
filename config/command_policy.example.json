@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "blacklisted_users": [
+    "restricted-test"
+  ]
+}

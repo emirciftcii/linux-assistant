@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Linux Assistant audit notifier every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Persistent=true
+Unit=linux-assistant-audit-alert.service
+
+[Install]
+WantedBy=timers.target
