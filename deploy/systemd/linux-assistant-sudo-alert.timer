@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodically process Linux Assistant sudo events
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30s
+AccuracySec=5s
+Persistent=true
+Unit=linux-assistant-sudo-alert.service
+
+[Install]
+WantedBy=timers.target
