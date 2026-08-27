@@ -1,0 +1,33 @@
+var linuxAssistantBlockedPowerActions = {
+    "org.freedesktop.login1.halt": true,
+    "org.freedesktop.login1.halt-ignore-inhibit": true,
+    "org.freedesktop.login1.halt-multiple-sessions": true,
+
+    "org.freedesktop.login1.power-off": true,
+    "org.freedesktop.login1.power-off-ignore-inhibit": true,
+    "org.freedesktop.login1.power-off-multiple-sessions": true,
+
+    "org.freedesktop.login1.reboot": true,
+    "org.freedesktop.login1.reboot-ignore-inhibit": true,
+    "org.freedesktop.login1.reboot-multiple-sessions": true,
+
+    "org.freedesktop.login1.set-reboot-parameter": true,
+    "org.freedesktop.login1.set-reboot-to-boot-loader-entry": true,
+    "org.freedesktop.login1.set-reboot-to-boot-loader-menu": true,
+    "org.freedesktop.login1.set-reboot-to-firmware-setup": true
+};
+
+polkit.addRule(function(action, subject) {
+    if (
+        subject.isInGroup("restricted_ops") &&
+        linuxAssistantBlockedPowerActions[action.id] === true
+    ) {
+        polkit.log(
+            "linux-assistant-policy denied " +
+            "user=" + subject.user + " " +
+            "action=" + action.id
+        );
+
+        return polkit.Result.NO;
+    }
+});

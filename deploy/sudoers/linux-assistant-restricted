@@ -1,0 +1,6 @@
+Cmnd_Alias LINUX_ASSISTANT_READONLY = \
+    /usr/bin/df -P -B1 -x tmpfs -x devtmpfs, \
+    /usr/bin/free -b, \
+    /usr/sbin/ss -H -lntp
+
+%restricted_ops ALL=(root) NOPASSWD: LINUX_ASSISTANT_READONLY
