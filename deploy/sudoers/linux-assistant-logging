@@ -1,0 +1,5 @@
+Defaults log_allowed
+Defaults log_denied
+Defaults syslog=authpriv
+Defaults syslog_goodpri=notice
+Defaults syslog_badpri=alert
