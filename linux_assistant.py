@@ -2,6 +2,8 @@
 
 import argparse
 
+from typing import Optional, Sequence
+
 from action_context import ActionContext
 from action_handlers import ACTION_HANDLERS, run_action
 from intent_router import route_intent
@@ -173,11 +175,11 @@ def run_natural_language_request(
     )
 
 
-def main() -> int:
-    """Uygulamanın komut satırı giriş noktasıdır."""
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Uygulamanın komut satırı giriş noktasını çalıştırır."""
 
     parser = create_parser()
-    arguments = parser.parse_intermixed_args()
+    arguments = parser.parse_intermixed_args(argv)
 
     if arguments.action == "ask":
         if arguments.port is not None:

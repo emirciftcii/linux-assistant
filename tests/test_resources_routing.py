@@ -1,7 +1,11 @@
 import unittest
 
+from unittest.mock import patch
+
+from action_context import ActionContext
 from action_handlers import (
     ACTION_HANDLERS,
+    run_action,
     show_resources,
 )
 from intent_router import route_intent
@@ -14,6 +18,19 @@ class ResourcesRoutingTests(unittest.TestCase):
             ACTION_HANDLERS["resources"],
             show_resources,
         )
+
+    @patch("action_handlers.run_resource_report")
+    def test_resources_action_is_dispatched_with_context(
+        self,
+        run_resource_report_mock,
+    ):
+        run_resource_report_mock.return_value = 0
+        context = ActionContext(query="Kaynak kullanımını göster")
+
+        result = run_action("resources", context=context)
+
+        self.assertEqual(result, 0)
+        run_resource_report_mock.assert_called_once_with()
 
     def test_resource_requests_are_detected(self):
         requests = [

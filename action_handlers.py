@@ -13,7 +13,7 @@ from resource_report import run_resource_report
 from action_context import ActionContext
 from disk_report import run_disk_report
 
-ActionHandler = Callable[[], int]
+ActionHandler = Callable[[ActionContext], int]
 OutputFormatter = Callable[[str], None]
 
 def print_header(title: str) -> None:
@@ -70,7 +70,9 @@ def execute_command(
 
     return 0
 
-def show_resources() -> int:
+def show_resources(
+    context: Optional[ActionContext] = None,
+) -> int:
     """Sistem kaynak kullanımını ve yoğun processleri gösterir."""
 
     return run_resource_report()
