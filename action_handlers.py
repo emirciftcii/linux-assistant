@@ -265,7 +265,7 @@ def show_users(
         command=[
             "getent",
             "passwd",
-       i ],
+        ],
         output_formatter=print_bash_users,
     )
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import platform
 import shutil
 import socket
 import subprocess
@@ -132,6 +133,31 @@ def check_failed_services() -> Dict[str, object]:
     }
 
 
+def read_os_release() -> str:
+    """İşletim sistemi sürümünü /etc/os-release üzerinden okur."""
+
+    try:
+        with open("/etc/os-release", encoding="utf-8") as file:
+            for line in file:
+                if line.startswith("PRETTY_NAME="):
+                    return line.split("=", maxsplit=1)[1].strip().strip('"')
+    except OSError:
+        return "Bilinmiyor"
+
+    return "Bilinmiyor"
+
+
+def read_load_average() -> str:
+    """Load average değerlerini okunabilir biçimde döndürür."""
+
+    try:
+        one, five, fifteen = os.getloadavg()
+    except OSError:
+        return "Bilinmiyor"
+
+    return f"{one:.2f}, {five:.2f}, {fifteen:.2f}"
+
+
 def read_uptime() -> str:
     """Sistemin çalışma süresini okunabilir biçime dönüştürür."""
 
@@ -180,7 +206,10 @@ def main() -> int:
     print("=" * 70)
     print("LINUX SISTEM SAGLIK RAPORU")
     print("=" * 70)
-    print(f"Sunucu       : {socket.gethostname()}")
+    print(f"Sunucu        : {socket.gethostname()}")
+    print(f"OS            : {read_os_release()}")
+    print(f"Kernel        : {platform.release()}")
+    print(f"Load average  : {read_load_average()}")
     print(f"Calisma suresi: {read_uptime()}")
     print("-" * 70)
 
